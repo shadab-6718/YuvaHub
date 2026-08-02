@@ -142,7 +142,9 @@ export default function ApplyAssistModal({ isOpen, onClose, content, isLoading, 
                     </button>
                   </div>
                   <div className="bg-gray-50 p-6 rounded-xl border border-gray-100 text-sm text-gray-800 leading-relaxed font-serif">
-                    <ReactMarkdown className="prose prose-sm prose-blue max-w-none">{content}</ReactMarkdown>
+                    <div className="prose prose-sm prose-blue max-w-none">
+                      <ReactMarkdown>{content}</ReactMarkdown>
+                    </div>
                   </div>
                   <div className="mt-6 flex items-start gap-3 p-4 bg-amber-50 rounded-lg border border-amber-100 italic text-xs text-amber-800">
                     <span className="font-bold shrink-0">Note:</span>
