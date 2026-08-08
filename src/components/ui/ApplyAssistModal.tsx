@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Copy, Check, Loader2, FileText, Sparkles } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, PanInfo } from 'motion/react';
 
 interface ApplyAssistModalProps {
   isOpen: boolean;
@@ -13,6 +13,7 @@ interface ApplyAssistModalProps {
 export default function ApplyAssistModal({ isOpen, onClose, content, isLoading, opportunityTitle }: ApplyAssistModalProps) {
   const [copied, setCopied] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -72,10 +73,23 @@ export default function ApplyAssistModal({ isOpen, onClose, content, isLoading, 
     }
   };
 
+  const handleDragEnd = (event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    // Mathematically calculate the drag velocity and offset
+    if (info.offset.y > 100 || info.velocity.y > 500) {
+      onClose();
+    }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (scrollRef.current && scrollRef.current.scrollTop > 0) {
+      e.stopPropagation();
+    }
+  };
+
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -88,13 +102,25 @@ export default function ApplyAssistModal({ isOpen, onClose, content, isLoading, 
             role="dialog"
             aria-modal="true"
             aria-labelledby="apply-assist-title"
-            initial={{ scale: 0.95, opacity: 0, y: 20 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.95, opacity: 0, y: 20 }}
-            className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            // Bottom sheet animation
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', bounce: 0, duration: 0.4 }}
+            // Drag constraints
+            drag="y"
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={0.2}
+            onDragEnd={handleDragEnd}
+            className="relative w-full max-w-2xl bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[90vh] sm:max-h-[90vh]"
           >
+            {/* Drag Handle (visible on mobile) */}
+            <div className="w-full flex justify-center pt-3 pb-1 sm:hidden">
+              <div className="w-12 h-1.5 bg-gray-300 rounded-full" />
+            </div>
+
             {/* Header */}
-            <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+            <div className="p-6 pt-2 sm:pt-6 border-b border-gray-100 flex justify-between items-center bg-gray-50 shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
                   <Sparkles className="w-5 h-5" />
@@ -113,7 +139,11 @@ export default function ApplyAssistModal({ isOpen, onClose, content, isLoading, 
             </div>
 
             {/* Content */}
-            <div className="flex-1 overflow-y-auto p-8">
+            <div 
+              ref={scrollRef}
+              onPointerDown={handlePointerDown}
+              className="flex-1 overflow-y-auto p-8"
+            >
               {isLoading ? (
                 <div className="flex flex-col items-center justify-center py-20 text-center">
                   <Loader2 className="w-12 h-12 text-blue-600 animate-spin mb-4" />
@@ -155,7 +185,7 @@ export default function ApplyAssistModal({ isOpen, onClose, content, isLoading, 
             </div>
 
             {/* Footer */}
-            <div className="p-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
+            <div className="p-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3 shrink-0">
               <button 
                 onClick={onClose}
                 className="px-6 py-2.5 text-sm font-bold text-gray-600 hover:text-gray-800"
